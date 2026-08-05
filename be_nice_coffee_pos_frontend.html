@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Be Nice Coffee - POS & Inventory System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        coffee: {
+                            50: '#fcf8f6',
+                            100: '#f4edea',
+                            200: '#e5d7d0',
+                            300: '#d1b9ae',
+                            400: '#b89484',
+                            500: '#a17968',
+                            600: '#8c6454',
+                            700: '#735043',
+                            800: '#5e4238',
+                            900: '#4e3730',
+                            950: '#2a1d18',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome & Google Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #d1b9ae; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #b89484; }
+    </style>
+</head>
+<body class="bg-coffee-50 text-coffee-900 antialiased h-screen flex flex-col overflow-hidden">
+
+    <!-- Custom Modal / Message Box -->
+    <div id="custom-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm hidden">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 mx-4 transform transition-all">
+            <div class="flex items-center space-x-3 mb-4">
+                <div id="modal-icon-container" class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0">
+                    <i id="modal-icon" class="fa-solid fa-circle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 id="modal-title" class="text-lg font-extrabold text-coffee-900">Pemberitahuan</h3>
+                    <p id="modal-subtitle" class="text-xs text-coffee-500">Sistem Be Nice Coffee</p>
+                </div>
+            </div>
+            <p id="modal-message" class="text-sm text-coffee-700 mb-6 leading-relaxed"></p>
+            <div id="modal-actions" class="flex justify-end space-x-3">
+                <button onclick="closeModal()" class="px-5 py-2.5 bg-coffee-900 text-white font-bold text-sm rounded-xl hover:bg-coffee-800 transition-all shadow-md">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar / Real-Time Header -->
+    <header class="bg-white border-b border-coffee-200 px-6 py-3 flex items-center justify-between shrink-0 shadow-sm z-10">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-coffee-900 text-amber-100 flex items-center justify-center font-bold text-lg shadow-md">
+                <i class="fa-solid fa-mug-hot"></i>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-lg text-coffee-900 tracking-tight flex items-center gap-2">
+                    Be Nice Coffee <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">POS System</span>
+                </h1>
+                <p id="app-subtitle" class="text-xs text-coffee-500 font-medium">Sistem Penjualan & Inventaris</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-6">
+            <!-- Realtime Clock Widget -->
+            <div class="hidden md:flex items-center space-x-3 bg-coffee-50 px-4 py-2 rounded-xl border border-coffee-200 shadow-inner">
+                <div class="text-amber-800">
+                    <i class="fa-regular fa-calendar-days"></i>
+                </div>
+                <div class="text-xs">
+                    <div id="realtime-date" class="font-bold text-coffee-900">-</div>
+                    <div id="realtime-clock" class="font-extrabold text-amber-800 tracking-wider">-</div>
+                </div>
+            </div>
+
+            <!-- User Info & Logout -->
+            <div id="user-badge" class="hidden flex items-center space-x-3 bg-white border border-coffee-200 px-3 py-1.5 rounded-xl shadow-sm">
+                <div class="w-8 h-8 rounded-full bg-amber-200 text-amber-900 flex items-center justify-center font-bold text-xs uppercase" id="user-initials">
+                    AD
+                </div>
+                <div class="text-left">
+                    <div id="current-username" class="text-xs font-bold text-coffee-900">Admin</div>
+                    <div id="current-role-label" class="text-[10px] uppercase font-extrabold text-amber-700 tracking-wider">Administrator</div>
+                </div>
+                <button onclick="logout()" class="ml-2 p-2 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-all" title="Keluar">
+                    <i class="fa-solid fa-power-off text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 overflow-hidden flex relative">
+
+        <!-- 1. LOGIN SCREEN -->
+        <section id="view-login" class="absolute inset-0 bg-gradient-to-br from-coffee-950 via-coffee-900 to-coffee-800 flex items-center justify-center p-4 z-20">
+            <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 border border-coffee-200/20 relative overflow-hidden">
+                <div class="absolute -right-10 -top-10 w-40 h-40 bg-amber-500/10 rounded-full blur-2xl"></div>
+                
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 rounded-2xl bg-coffee-900 text-amber-100 flex items-center justify-center text-2xl mx-auto mb-4 shadow-xl">
+                        <i class="fa-solid fa-mug-saucer"></i>
+                    </div>
+                    <h2 class="text-2xl font-black text-coffee-900">Masuk ke Sistem</h2>
+                    <p class="text-xs text-coffee-500 mt-1 font-medium">Silakan masukkan akun Anda untuk melanjutkan</p>
+                </div>
+
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1.5">Username</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-coffee-400">
+                                <i class="fa-solid fa-user text-sm"></i>
+                            </span>
+                            <input type="text" id="login-username" required placeholder="Masukkan username" class="w-full pl-10 pr-4 py-3 bg-coffee-50/70 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600 transition-all">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1.5">Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-coffee-400">
+                                <i class="fa-solid fa-lock text-sm"></i>
+                            </span>
+                            <input type="password" id="login-password" required placeholder="Masukkan password" class="w-full pl-10 pr-4 py-3 bg-coffee-50/70 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600 transition-all">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 bg-coffee-900 hover:bg-coffee-800 text-white font-extrabold text-sm rounded-xl shadow-lg shadow-coffee-900/30 transition-all flex items-center justify-center space-x-2 mt-2">
+                        <span>Masuk Sekarang</span>
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- 2. ADMIN DASHBOARD -->
+        <section id="view-admin" class="absolute inset-0 bg-coffee-50 flex flex-col hidden z-10 overflow-hidden">
+            <!-- Admin Tabs Navigation -->
+            <div class="bg-white border-b border-coffee-200 px-6 py-3 flex items-center justify-between shrink-0 shadow-sm">
+                <div class="flex space-x-2">
+                    <button onclick="switchAdminTab('menu')" id="btn-admin-tab-menu" class="px-4 py-2 rounded-xl text-sm font-bold bg-coffee-900 text-white shadow-sm transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                        <span>Manajemen Menu & Stok</span>
+                    </button>
+                    <button onclick="switchAdminTab('cashier')" id="btn-admin-tab-cashier" class="px-4 py-2 rounded-xl text-sm font-bold text-coffee-600 hover:bg-coffee-100 transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-cash-register"></i>
+                        <span>Buka Kasir</span>
+                    </button>
+                    <button onclick="switchAdminTab('reports')" id="btn-admin-tab-reports" class="px-4 py-2 rounded-xl text-sm font-bold text-coffee-600 hover:bg-coffee-100 transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span>Laporan & Struk</span>
+                    </button>
+                    <button onclick="switchAdminTab('users')" id="btn-admin-tab-users" class="px-4 py-2 rounded-xl text-sm font-bold text-coffee-600 hover:bg-coffee-100 transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-users-gear"></i>
+                        <span>Akun Kasir</span>
+                    </button>
+                </div>
+                <div class="text-xs font-semibold text-amber-800 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
+                    <i class="fa-solid fa-database mr-1"></i> Terkoneksi Google Spreadsheet
+                </div>
+            </div>
+
+            <!-- Admin Tab 1: Menu & Stok Management -->
+            <div id="admin-tab-menu" class="flex-1 overflow-y-auto p-6 space-y-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-coffee-200">
+                    <div>
+                        <h3 class="font-extrabold text-lg text-coffee-900">Daftar Menu & Stok Be Nice Coffee</h3>
+                        <p class="text-xs text-coffee-500 mt-0.5">Kelola produk, harga, kategori, dan ketersediaan stok.</p>
+                    </div>
+                    <button onclick="openMenuModal()" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Tambah Menu Baru</span>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-coffee-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-coffee-100/70 text-coffee-800 font-extrabold text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-4">Icon / Menu</th>
+                                    <th class="py-3 px-4">Nama Menu</th>
+                                    <th class="py-3 px-4">Kategori</th>
+                                    <th class="py-3 px-4">Harga (Rp)</th>
+                                    <th class="py-3 px-4 text-center">Stok</th>
+                                    <th class="py-3 px-4 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-menu-tbody" class="divide-y divide-coffee-100 font-medium text-coffee-900">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Tab 2: Cashier POS View -->
+            <div id="admin-tab-cashier" class="flex-1 overflow-hidden hidden flex flex-col md:flex-row">
+                <!-- Left Side: Catalog Menu -->
+                <div class="flex-1 flex flex-col h-full overflow-hidden p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div>
+                            <h3 class="font-extrabold text-lg text-coffee-900">Katalog Menu Be Nice Coffee</h3>
+                            <p class="text-xs text-coffee-500">Pilih menu untuk dimasukkan ke pesanan pelanggan</p>
+                        </div>
+                        <div class="flex items-center space-x-2 w-full sm:w-auto">
+                            <button onclick="filterCashierCategory('All')" id="cat-btn-All" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-coffee-900 text-white shadow-sm transition-all">Semua</button>
+                            <button onclick="filterCashierCategory('Coffee')" id="cat-btn-Coffee" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-coffee-700 border border-coffee-200 hover:bg-coffee-100 transition-all">Coffee</button>
+                            <button onclick="filterCashierCategory('Non-Coffee')" id="cat-btn-Non-Coffee" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-coffee-700 border border-coffee-200 hover:bg-coffee-100 transition-all">Non-Coffee</button>
+                            <button onclick="filterCashierCategory('Food & Snack')" id="cat-btn-Food & Snack" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-coffee-700 border border-coffee-200 hover:bg-coffee-100 transition-all">Snack</button>
+                        </div>
+                    </div>
+                    <div id="cashier-menu-grid" class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 pr-2 pb-6">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Right Side: Order / Cart Panel -->
+                <div class="w-full md:w-96 lg:w-[420px] flex flex-col h-full bg-coffee-50/70 shrink-0 border-t md:border-t-0 md:border-l border-coffee-200 shadow-lg">
+                    <div class="p-6 border-b border-coffee-200 bg-white flex items-center justify-between shrink-0">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 rounded-lg bg-coffee-100 text-coffee-800 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-cart-shopping text-sm"></i>
+                            </div>
+                            <h4 class="font-bold text-coffee-900">Pesanan Aktif</h4>
+                        </div>
+                        <button onclick="clearCart()" class="text-xs text-rose-600 hover:text-rose-800 font-bold px-2.5 py-1 bg-rose-50 rounded-lg transition-all">
+                            Kosongkan
+                        </button>
+                    </div>
+
+                    <div class="p-4 bg-white border-b border-coffee-200 shrink-0">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1">Nama Pelanggan / Meja</label>
+                        <input type="text" id="order-customer-name" placeholder="Contoh: Meja 04 - Budi" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                    </div>
+
+                    <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-3">
+                        <div class="text-center py-12 text-coffee-400">
+                            <i class="fa-solid fa-basket-shopping text-4xl mb-2 opacity-40"></i>
+                            <p class="text-sm font-medium">Keranjang masih kosong</p>
+                        </div>
+                    </div>
+
+                    <div class="p-6 bg-white border-t border-coffee-200 shadow-md shrink-0 space-y-3">
+                        <div class="space-y-1.5 text-sm">
+                            <div class="flex justify-between text-coffee-900 text-base font-extrabold pt-2">
+                                <span>Total Pembayaran</span>
+                                <span id="cart-total" class="text-amber-700">Rp 0</span>
+                            </div>
+                        </div>
+
+                        <button onclick="processCheckout()" class="w-full py-3.5 bg-coffee-900 hover:bg-coffee-800 text-white font-extrabold rounded-xl shadow-lg shadow-coffee-900/30 transition-all flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-cash-register"></i>
+                            <span>Proses Pembayaran & Simpan</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Tab 3: Reports & Struk Management -->
+            <div id="admin-tab-reports" class="flex-1 overflow-y-auto p-6 space-y-6 hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-coffee-200">
+                    <div>
+                        <h3 class="font-extrabold text-lg text-coffee-900">Rekap Laporan Penjualan & Struk</h3>
+                        <p class="text-xs text-coffee-500 mt-0.5">Kelola transaksi, hapus struk salah, atau reset rekap harian.</p>
+                    </div>
+                    <div class="flex items-center gap-3 w-full md:w-auto">
+                        <input type="date" id="report-filter-date" onchange="renderAdminReports()" class="px-3 py-2 bg-coffee-50 border border-coffee-200 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                        <button onclick="confirmResetDailyReport()" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center space-x-2">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>Reset Rekap Harian</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-coffee-200 overflow-hidden">
+                    <div class="p-4 border-b border-coffee-200 bg-coffee-50/50 flex justify-between items-center">
+                        <h4 class="font-bold text-sm text-coffee-900">Daftar Struk / Transaksi</h4>
+                        <span id="report-total-revenue" class="text-xs font-extrabold px-3 py-1 bg-amber-100 text-amber-900 rounded-lg">Total: Rp 0</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-coffee-100/70 text-coffee-800 font-extrabold text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-4">ID Transaksi</th>
+                                    <th class="py-3 px-4">Waktu</th>
+                                    <th class="py-3 px-4">Pelanggan</th>
+                                    <th class="py-3 px-4">Kasir</th>
+                                    <th class="py-3 px-4">Item Pesanan</th>
+                                    <th class="py-3 px-4 text-right">Total</th>
+                                    <th class="py-3 px-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-reports-tbody" class="divide-y divide-coffee-100 font-medium text-coffee-900">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Tab 4: Users Management -->
+            <div id="admin-tab-users" class="flex-1 overflow-y-auto p-6 space-y-6 hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-coffee-200">
+                    <div>
+                        <h3 class="font-extrabold text-lg text-coffee-900">Manajemen Akun Kasir</h3>
+                        <p class="text-xs text-coffee-500 mt-0.5">Buat username dan password baru untuk akses kasir.</p>
+                    </div>
+                    <button onclick="openUserModal()" class="px-4 py-2.5 bg-coffee-900 hover:bg-coffee-800 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Tambah Akun Kasir</span>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-coffee-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-coffee-100/70 text-coffee-800 font-extrabold text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-4">Username</th>
+                                    <th class="py-3 px-4">Password</th>
+                                    <th class="py-3 px-4">Role</th>
+                                    <th class="py-3 px-4">Tanggal Dibuat</th>
+                                    <th class="py-3 px-4 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-users-tbody" class="divide-y divide-coffee-100 font-medium text-coffee-900">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. CASHIER DASHBOARD -->
+        <section id="view-cashier" class="absolute inset-0 bg-coffee-50 flex flex-col hidden z-10 overflow-hidden">
+            <!-- Cashier Navbar / Subheader -->
+            <div class="bg-white border-b border-coffee-200 px-6 py-3 flex items-center justify-between shrink-0 shadow-sm">
+                <div class="flex space-x-2">
+                    <button onclick="switchCashierTab('pos')" id="btn-cashier-tab-pos" class="px-4 py-2 rounded-xl text-sm font-bold bg-coffee-900 text-white shadow-sm transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-cash-register"></i>
+                        <span>Kasir & Menu</span>
+                    </button>
+                    <button onclick="switchCashierTab('sales')" id="btn-cashier-tab-sales" class="px-4 py-2 rounded-xl text-sm font-bold text-coffee-600 hover:bg-coffee-100 transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>Data Penjualan Per Menu</span>
+                    </button>
+                </div>
+                <div class="text-xs font-semibold text-amber-800 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
+                    <i class="fa-solid fa-user-check mr-1"></i> Mode Kasir Aktif
+                </div>
+            </div>
+
+            <!-- Cashier Tab 1: POS Main Screen -->
+            <div id="cashier-tab-pos" class="flex-1 overflow-hidden flex flex-col md:flex-row">
+                <!-- Left Side: Catalog Menu -->
+                <div class="flex-1 flex flex-col h-full overflow-hidden p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div>
+                            <h3 class="font-extrabold text-lg text-coffee-900">Katalog Menu Be Nice Coffee</h3>
+                            <p class="text-xs text-coffee-500">Pilih menu untuk dimasukkan ke pesanan pelanggan</p>
+                        </div>
+                        <div class="flex items-center space-x-2 w-full sm:w-auto">
+                            <button onclick="filterCashierCategory('All')" id="cashier-cat-btn-All" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-coffee-900 text-white shadow-sm transition-all">Semua</button>
+                            <button onclick="filterCashierCategory('Coffee')" id="cashier-cat-btn-Coffee" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-coffee-700 border border-coffee-200 hover:bg-coffee-100 transition-all">Coffee</button>
+                            <button onclick="filterCashierCategory('Non-Coffee')" id="cashier-cat-btn-Non-Coffee" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-coffee-700 border border-coffee-200 hover:bg-coffee-100 transition-all">Non-Coffee</button>
+                            <button onclick="filterCashierCategory('Food & Snack')" id="cashier-cat-btn-Food & Snack" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-coffee-700 border border-coffee-200 hover:bg-coffee-100 transition-all">Snack</button>
+                        </div>
+                    </div>
+                    <div id="cashier-role-menu-grid" class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 pr-2 pb-6">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Right Side: Order / Cart Panel -->
+                <div class="w-full md:w-96 lg:w-[420px] flex flex-col h-full bg-coffee-50/70 shrink-0 border-t md:border-t-0 md:border-l border-coffee-200 shadow-lg">
+                    <div class="p-6 border-b border-coffee-200 bg-white flex items-center justify-between shrink-0">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 rounded-lg bg-coffee-100 text-coffee-800 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-cart-shopping text-sm"></i>
+                            </div>
+                            <h4 class="font-bold text-coffee-900">Pesanan Aktif</h4>
+                        </div>
+                        <button onclick="clearCart()" class="text-xs text-rose-600 hover:text-rose-800 font-bold px-2.5 py-1 bg-rose-50 rounded-lg transition-all">
+                            Kosongkan
+                        </button>
+                    </div>
+
+                    <div class="p-4 bg-white border-b border-coffee-200 shrink-0">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1">Nama Pelanggan / Meja</label>
+                        <input type="text" id="cashier-order-customer-name" placeholder="Contoh: Meja 04 - Budi" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                    </div>
+
+                    <div id="cashier-cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-3">
+                        <div class="text-center py-12 text-coffee-400">
+                            <i class="fa-solid fa-basket-shopping text-4xl mb-2 opacity-40"></i>
+                            <p class="text-sm font-medium">Keranjang masih kosong</p>
+                        </div>
+                    </div>
+
+                    <div class="p-6 bg-white border-t border-coffee-200 shadow-md shrink-0 space-y-3">
+                        <div class="space-y-1.5 text-sm">
+                            <div class="flex justify-between text-coffee-900 text-base font-extrabold pt-2">
+                                <span>Total Pembayaran</span>
+                                <span id="cashier-cart-total" class="text-amber-700">Rp 0</span>
+                            </div>
+                        </div>
+
+                        <button onclick="processCheckout()" class="w-full py-3.5 bg-coffee-900 hover:bg-coffee-800 text-white font-extrabold rounded-xl shadow-lg shadow-coffee-900/30 transition-all flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-cash-register"></i>
+                            <span>Proses Pembayaran & Simpan</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cashier Tab 2: Sales Per Menu Summary View -->
+            <div id="cashier-tab-sales" class="flex-1 overflow-y-auto p-6 space-y-6 hidden">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-coffee-200">
+                    <div>
+                        <h3 class="font-extrabold text-lg text-coffee-900">Data Penjualan Per Menu Hari Ini</h3>
+                        <p id="cashier-sales-date-label" class="text-xs text-coffee-500 mt-0.5">Tanggal: -</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="renderCashierSalesSummary()" class="px-4 py-2.5 bg-coffee-900 hover:bg-coffee-800 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center space-x-2">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>Muat Ulang Data</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-coffee-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-coffee-100/70 text-coffee-800 font-extrabold text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-4">Nama Menu</th>
+                                    <th class="py-3 px-4">Kategori</th>
+                                    <th class="py-3 px-4 text-center">Terjual (Porsi)</th>
+                                    <th class="py-3 px-4 text-right">Pendapatan (Rp)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cashier-sales-tbody" class="divide-y divide-coffee-100 font-medium text-coffee-900">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-coffee-200">
+                    <h4 class="font-bold text-sm text-coffee-900 mb-4">Riwayat Struk Penjualan Hari Ini</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-coffee-100/70 text-coffee-800 font-extrabold text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-4">ID Transaksi</th>
+                                    <th class="py-3 px-4">Waktu</th>
+                                    <th class="py-3 px-4">Pelanggan</th>
+                                    <th class="py-3 px-4">Item</th>
+                                    <th class="py-3 px-4 text-right">Total</th>
+                                    <th class="py-3 px-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cashier-history-tbody" class="divide-y divide-coffee-100 font-medium text-coffee-900">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modals for Add/Edit Menu & User -->
+    <div id="modal-menu-form" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm hidden">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 mx-4">
+            <h3 id="menu-modal-title" class="text-lg font-extrabold text-coffee-900 mb-4">Tambah Menu Baru</h3>
+            <form onsubmit="saveMenuSubmit(event)" class="space-y-4">
+                <input type="hidden" id="form-menu-id">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1">Nama Menu</label>
+                    <input type="text" id="form-menu-name" required placeholder="Contoh: Espresso Macchiato" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1">Kategori</label>
+                        <select id="form-menu-category" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                            <option value="Coffee">Coffee</option>
+                            <option value="Non-Coffee">Non-Coffee</option>
+                            <option value="Food & Snack">Food & Snack</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1">Icon (Emoji)</label>
+                        <input type="text" id="form-menu-image" required placeholder="☕" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1">Harga (Rp)</label>
+                        <input type="number" id="form-menu-price" required min="0" placeholder="25000" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1">Stok Awal</label>
+                        <input type="number" id="form-menu-stock" required min="0" placeholder="50" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" onclick="closeMenuModal()" class="px-4 py-2.5 bg-coffee-100 text-coffee-700 font-bold text-sm rounded-xl hover:bg-coffee-200 transition-all">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 bg-coffee-900 text-white font-bold text-sm rounded-xl hover:bg-coffee-800 transition-all shadow-md">Simpan Menu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-user-form" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm hidden">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 mx-4">
+            <h3 class="text-lg font-extrabold text-coffee-900 mb-4">Tambah Akun Kasir</h3>
+            <form onsubmit="saveUserSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1">Username Kasir</label>
+                    <input type="text" id="form-user-name" required placeholder="Contoh: kasir2" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-coffee-700 mb-1">Password</label>
+                    <input type="password" id="form-user-pass" required placeholder="Password kasir" class="w-full px-3.5 py-2.5 bg-coffee-50 border border-coffee-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-coffee-600">
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" onclick="closeUserModal()" class="px-4 py-2.5 bg-coffee-100 text-coffee-700 font-bold text-sm rounded-xl hover:bg-coffee-200 transition-all">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 bg-coffee-900 text-white font-bold text-sm rounded-xl hover:bg-coffee-800 transition-all shadow-md">Simpan Kasir</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application Frontend Script -->
+    <script>
+        // Global App State
+        let currentUser = null;
+        let appData = {
+            users: [],
+            menu: [],
+            transactions: []
+        };
+        let cart = [];
+        let currentCategoryFilter = 'All';
+        const isGasEnvironment = typeof google !== 'undefined' && google.script && google.script.run;
+
+        // Initialize Real-time Clock & Load Data
+        window.onload = function() {
+            updateRealtimeClock();
+            setInterval(updateRealtimeClock, 1000);
+            loadAppDataFromServer();
+        };
+
+        function updateRealtimeClock() {
+            const now = new Date();
+            const optionsDate = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('realtime-date').innerText = now.toLocaleDateString('id-ID', optionsDate);
+            document.getElementById('realtime-clock').innerText = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+        }
+
+        function showMsg(title, message, isError = false) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerText = message;
+            const iconC = document.getElementById('modal-icon-container');
+            const icon = document.getElementById('modal-icon');
+            if (isError) {
+                iconC.className = 'w-12 h-12 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center text-xl shrink-0';
+                icon.className = 'fa-solid fa-circle-exclamation';
+            } else {
+                iconC.className = 'w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0';
+                icon.className = 'fa-solid fa-circle-check';
+            }
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        // Load Data from Google Apps Script or Local Mock
+        function loadAppDataFromServer() {
+            if (isGasEnvironment) {
+                google.script.run
+                    .withSuccessHandler(function(data) {
+                        if (data) {
+                            appData = data;
+                            checkLoginSession();
+                        }
+                    })
+                    .withFailureHandler(function(err) {
+                        console.error(err);
+                        loadMockData();
+                    })
+                    .getAppData();
+            } else {
+                loadMockData();
+            }
+        }
+
+        function loadMockData() {
+            appData = {
+                users: [
+                    { id: 'u1', username: 'admin', password: 'admin123', role: 'admin', createdAt: '2026-06-01' },
+                    { id: 'u2', username: 'kasir', password: 'kasir123', role: 'cashier', createdAt: '2026-06-01' }
+                ],
+                menu: [
+                    { id: 'm1', name: 'Caramel Macchiato', category: 'Coffee', price: 28000, stock: 45, image: '☕' },
+                    { id: 'm2', name: 'Caffe Latte', category: 'Coffee', price: 25000, stock: 30, image: '☕' },
+                    { id: 'm3', name: 'Americano Ice', category: 'Coffee', price: 22000, stock: 50, image: '🧊' },
+                    { id: 'm4', name: 'Matcha Green Tea', category: 'Non-Coffee', price: 30000, stock: 25, image: '🍵' },
+                    { id: 'm5', name: 'Chocolate Belgian', category: 'Non-Coffee', price: 28000, stock: 20, image: '🍫' },
+                    { id: 'm6', name: 'Croissant Butter', category: 'Food & Snack', price: 20000, stock: 15, image: '🥐' },
+                    { id: 'm7', name: 'French Fries', category: 'Food & Snack', price: 18000, stock: 40, image: '🍟' }
+                ],
+                transactions: []
+            };
+            checkLoginSession();
+        }
+
+        function checkLoginSession() {
+            const savedUser = sessionStorage.getItem('bNiceUser');
+            if (savedUser) {
+                try {
+                    currentUser = JSON.parse(savedUser);
+                    applyUserSessionUI();
+                } catch(e) {
+                    logout();
+                }
+            } else {
+                showLoginView();
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value.trim();
+
+            const found = appData.users.find(usr => usr.username === u && usr.password === p);
+            if (found) {
+                currentUser = found;
+                sessionStorage.setItem('bNiceUser', JSON.stringify(currentUser));
+                applyUserSessionUI();
+            } else {
+                showMsg('Login Gagal', 'Username atau password salah. Silakan periksa kembali.', true);
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            sessionStorage.removeItem('bNiceUser');
+            cart = [];
+            showLoginView();
+        }
+
+        function showLoginView() {
+            document.getElementById('view-login').classList.remove('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+            document.getElementById('view-cashier').classList.add('hidden');
+            document.getElementById('user-badge').classList.add('hidden');
+        }
+
+        function applyUserSessionUI() {
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('user-badge').classList.remove('hidden');
+            document.getElementById('current-username').innerText = currentUser.username;
+
+            if (currentUser.role === 'admin') {
+                document.getElementById('current-role-label').innerText = 'Administrator';
+                document.getElementById('user-initials').innerText = currentUser.username.substring(0, 2).toUpperCase();
+                document.getElementById('view-admin').classList.remove('hidden');
+                document.getElementById('view-cashier').classList.add('hidden');
+                switchAdminTab('menu');
+            } else {
+                document.getElementById('current-role-label').innerText = 'Kasir';
+                document.getElementById('user-initials').innerText = currentUser.username.substring(0, 2).toUpperCase();
+                document.getElementById('view-admin').classList.add('hidden');
+                document.getElementById('view-cashier').classList.remove('hidden');
+                switchCashierTab('pos');
+            }
+        }
+
+        // Admin Tabs Switching
+        function switchAdminTab(tabName) {
+            ['menu', 'cashier', 'reports', 'users'].forEach(t => {
+                const el = document.getElementById(`admin-tab-${t}`);
+                const btn = document.getElementById(`btn-admin-tab-${t}`);
+                if (el) el.classList.add('hidden');
+                if (btn) {
+                    btn.className = 'px-4 py-2 rounded-xl text-sm font-bold text-coffee-600 hover:bg-coffee-100 transition-all flex items-center space-x-2';
+                }
+            });
+
+            document.getElementById(`admin-tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`btn-admin-tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.className = 'px-4 py-2 rounded-xl text-sm font-bold bg-coffee-900 text-white shadow-sm transition-all flex items-center space-x-2';
+            }
+
+            if (tabName === 'menu') renderAdminMenu();
+            if (tabName === 'cashier') renderCashierCatalog('cashier-menu-grid');
+            if (tabName === 'reports') {
+                const todayStr = new Date().toISOString().split('T')[0];
+                const dateInput = document.getElementById('report-filter-date');
+                if (!dateInput.value) dateInput.value = todayStr;
+                renderAdminReports();
+            }
+            if (tabName === 'users') renderAdminUsers();
+        }
+
+        // Cashier Tabs Switching
+        function switchCashierTab(tabName) {
+            ['pos', 'sales'].forEach(t => {
+                const el = document.getElementById(`cashier-tab-${t}`);
+                const btn = document.getElementById(`btn-cashier-tab-${t}`);
+                if (el) el.classList.add('hidden');
+                if (btn) {
+                    btn.className = 'px-4 py-2 rounded-xl text-sm font-bold text-coffee-600 hover:bg-coffee-100 transition-all flex items-center space-x-2';
+                }
+            });
+
+            document.getElementById(`cashier-tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`btn-cashier-tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.className = 'px-4 py-2 rounded-xl text-sm font-bold bg-coffee-900 text-white shadow-sm transition-all flex items-center space-x-2';
+            }
+
+            if (tabName === 'pos') renderCashierCatalog('cashier-role-menu-grid');
+            if (tabName === 'sales') renderCashierSalesSummary();
+        }
+
+        // Render Admin Menu Table
+        function renderAdminMenu() {
+            const tbody = document.getElementById('admin-menu-tbody');
+            tbody.innerHTML = '';
+            if (appData.menu.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-coffee-400">Belum ada menu tersedia.</td></tr>`;
+                return;
+            }
+
+            appData.menu.forEach(m => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-coffee-50/50 transition-colors';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-2xl">${m.image || '☕'}</td>
+                    <td class="py-3 px-4 font-extrabold text-coffee-900">${m.name}</td>
+                    <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full bg-coffee-100 text-coffee-700 text-xs font-semibold">${m.category}</span></td>
+                    <td class="py-3 px-4 font-bold text-amber-800">Rp ${Number(m.price).toLocaleString('id-ID')}</td>
+                    <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 rounded-lg ${m.stock <= 5 ? 'bg-rose-100 text-rose-700 font-extrabold' : 'bg-emerald-100 text-emerald-800 font-bold'}">${m.stock} Porsi</span></td>
+                    <td class="py-3 px-4 text-right space-x-2">
+                        <button onclick="editMenuItem('${m.id}')" class="px-3 py-1 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg text-xs font-bold transition-all">Edit</button>
+                        <button onclick="deleteMenuItem('${m.id}')" class="px-3 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-xs font-bold transition-all">Hapus</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Menu Modal Management
+        function openMenuModal(menuItem = null) {
+            document.getElementById('form-menu-id').value = menuItem ? menuItem.id : 'm_' + Date.now();
+            document.getElementById('menu-modal-title').innerText = menuItem ? 'Edit Menu' : 'Tambah Menu Baru';
+            document.getElementById('form-menu-name').value = menuItem ? menuItem.name : '';
+            document.getElementById('form-menu-category').value = menuItem ? menuItem.category : 'Coffee';
+            document.getElementById('form-menu-price').value = menuItem ? menuItem.price : '';
+            document.getElementById('form-menu-stock').value = menuItem ? menuItem.stock : '';
+            document.getElementById('form-menu-image').value = menuItem ? menuItem.image : '☕';
+            document.getElementById('modal-menu-form').classList.remove('hidden');
+        }
+
+        function closeMenuModal() {
+            document.getElementById('modal-menu-form').classList.add('hidden');
+        }
+
+        function editMenuItem(id) {
+            const found = appData.menu.find(m => m.id === id);
+            if (found) openMenuModal(found);
+        }
+
+        function saveMenuSubmit(e) {
+            e.preventDefault();
+            const item = {
+                id: document.getElementById('form-menu-id').value,
+                name: document.getElementById('form-menu-name').value.trim(),
+                category: document.getElementById('form-menu-category').value,
+                price: Number(document.getElementById('form-menu-price').value),
+                stock: Number(document.getElementById('form-menu-stock').value),
+                image: document.getElementById('form-menu-image').value.trim() || '☕'
+            };
+
+            if (isGasEnvironment) {
+                google.script.run
+                    .withSuccessHandler(function(updatedData) {
+                        if (updatedData) appData = updatedData;
+                        renderAdminMenu();
+                        closeMenuModal();
+                        showMsg('Sukses', 'Menu berhasil disimpan ke database.');
+                    })
+                    .saveMenuItem(item);
+            } else {
+                const idx = appData.menu.findIndex(m => m.id === item.id);
+                if (idx > -1) {
+                    appData.menu[idx] = item;
+                } else {
+                    appData.menu.push(item);
+                }
+                renderAdminMenu();
+                closeMenuModal();
+                showMsg('Sukses', 'Menu berhasil disimpan.');
+            }
+        }
+
+        function deleteMenuItem(id) {
+            if (confirm('Apakah Anda yakin ingin menghapus menu ini?')) {
+                if (isGasEnvironment) {
+                    google.script.run
+                        .withSuccessHandler(function(updatedData) {
+                            if (updatedData) appData = updatedData;
+                            renderAdminMenu();
+                            showMsg('Sukses', 'Menu berhasil dihapus.');
+                        })
+                        .deleteMenuItem(id);
+                } else {
+                    appData.menu = appData.menu.filter(m => m.id !== id);
+                    renderAdminMenu();
+                    showMsg('Sukses', 'Menu berhasil dihapus.');
+                }
+            }
+        }
+
+        // Render Admin Users Table
+        function renderAdminUsers() {
+            const tbody = document.getElementById('admin-users-tbody');
+            tbody.innerHTML = '';
+            if (appData.users.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-coffee-400">Belum ada akun kasir.</td></tr>`;
+                return;
+            }
+
+            appData.users.forEach(u => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-coffee-50/50 transition-colors';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-extrabold text-coffee-900">${u.username}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-coffee-600">${u.password}</td>
+                    <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full ${u.role === 'admin' ? 'bg-amber-100 text-amber-800' : 'bg-coffee-100 text-coffee-800'} text-xs font-bold uppercase">${u.role}</span></td>
+                    <td class="py-3 px-4 text-xs text-coffee-500">${u.createdAt || '-'}</td>
+                    <td class="py-3 px-4 text-right">
+                        ${u.role !== 'admin' ? `<button onclick="deleteUser('${u.id}')" class="px-3 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-xs font-bold transition-all">Hapus</button>` : '<span class="text-xs text-coffee-400 italic">Utama</span>'}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openUserModal() {
+            document.getElementById('form-user-name').value = '';
+            document.getElementById('form-user-pass').value = '';
+            document.getElementById('modal-user-form').classList.remove('hidden');
+        }
+
+        function closeUserModal() {
+            document.getElementById('modal-user-form').classList.add('hidden');
+        }
+
+        function saveUserSubmit(e) {
+            e.preventDefault();
+            const newUser = {
+                id: 'u_' + Date.now(),
+                username: document.getElementById('form-user-name').value.trim(),
+                password: document.getElementById('form-user-pass').value.trim(),
+                role: 'cashier',
+                createdAt: new Date().toISOString().split('T')[0]
+            };
+
+            if (isGasEnvironment) {
+                google.script.run
+                    .withSuccessHandler(function(updatedData) {
+                        if (updatedData) appData = updatedData;
+                        renderAdminUsers();
+                        closeUserModal();
+                        showMsg('Sukses', 'Akun kasir berhasil dibuat.');
+                    })
+                    .saveUser(newUser);
+            } else {
+                appData.users.push(newUser);
+                renderAdminUsers();
+                closeUserModal();
+                showMsg('Sukses', 'Akun kasir berhasil dibuat.');
+            }
+        }
+
+        function deleteUser(id) {
+            if (confirm('Hapus akun kasir ini?')) {
+                if (isGasEnvironment) {
+                    google.script.run
+                        .withSuccessHandler(function(updatedData) {
+                            if (updatedData) appData = updatedData;
+                            renderAdminUsers();
+                            showMsg('Sukses', 'Akun kasir berhasil dihapus.');
+                        })
+                        .deleteUser(id);
+                } else {
+                    appData.users = appData.users.filter(u => u.id !== id);
+                    renderAdminUsers();
+                    showMsg('Sukses', 'Akun kasir berhasil dihapus.');
+                }
+            }
+        }
+
+        // POS Catalog & Cart Logic
+        function filterCashierCategory(cat) {
+            currentCategoryFilter = cat;
+            ['All', 'Coffee', 'Non-Coffee', 'Food & Snack'].forEach(c => {
+                const btn1 = document.getElementById(`cat-btn-${c}`);
+                const btn2 = document.getElementById(`cashier-cat-btn-${c}`);
+                const activeCls = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-coffee-900 text-white shadow-sm transition-all';
+                const inactiveCls = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-coffee-700 border border-coffee-200 hover:bg-coffee-100 transition-all';
+                if (btn1) btn1.className = (c === cat) ? activeCls : inactiveCls;
+                if (btn2) btn2.className = (c === cat) ? activeCls : inactiveCls;
+            });
+            renderCashierCatalog('cashier-menu-grid');
+            renderCashierCatalog('cashier-role-menu-grid');
+        }
+
+        function renderCashierCatalog(gridId) {
+            const grid = document.getElementById(gridId);
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const filtered = currentCategoryFilter === 'All' 
+                ? appData.menu 
+                : appData.menu.filter(m => m.category === currentCategoryFilter);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-coffee-400">Tidak ada menu dalam kategori ini.</div>`;
+                return;
+            }
+
+            filtered.forEach(m => {
+                const card = document.createElement('div');
+                card.className = `bg-white p-4 rounded-2xl shadow-sm border border-coffee-200 flex flex-col justify-between transition-all ${m.stock > 0 ? 'hover:shadow-md hover:border-coffee-400 cursor-pointer' : 'opacity-60 cursor-not-allowed'}`;
+                card.onclick = () => { if (m.stock > 0) addToCart(m.id); };
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-3xl">${m.image || '☕'}</span>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${m.stock > 5 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">Stok: ${m.stock}</span>
+                        </div>
+                        <h4 class="font-extrabold text-sm text-coffee-900 line-clamp-1">${m.name}</h4>
+                        <p class="text-[11px] text-coffee-500">${m.category}</p>
+                    </div>
+                    <div class="flex justify-between items-center mt-3 pt-2 border-t border-coffee-100">
+                        <span class="font-extrabold text-xs text-amber-800">Rp ${Number(m.price).toLocaleString('id-ID')}</span>
+                        <div class="w-7 h-7 rounded-lg bg-coffee-900 text-white flex items-center justify-center text-xs font-bold shadow-sm">
+                            <i class="fa-solid fa-plus"></i>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function addToCart(menuId) {
+            const menu = appData.menu.find(m => m.id === menuId);
+            if (!menu || menu.stock <= 0) return;
+
+            const existing = cart.find(item => item.menuId === menuId);
+            if (existing) {
+                if (existing.qty < menu.stock) {
+                    existing.qty++;
+                } else {
+                    showMsg('Stok Terbatas', 'Stok menu ini tidak mencukupi.', true);
+                    return;
+                }
+            } else {
+                cart.push({
+                    menuId: menu.id,
+                    name: menu.name,
+                    price: menu.price,
+                    qty: 1
+                });
+            }
+            renderCart();
+        }
+
+        function updateCartQty(menuId, delta) {
+            const item = cart.find(i => i.menuId === menuId);
+            const menu = appData.menu.find(m => m.id === menuId);
+            if (!item) return;
+
+            item.qty += delta;
+            if (item.qty <= 0) {
+                cart = cart.filter(i => i.menuId !== menuId);
+            } else if (menu && item.qty > menu.stock) {
+                item.qty = menu.stock;
+                showMsg('Stok Terbatas', 'Maksimal stok tercapai.', true);
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            cart = [];
+            renderCart();
+        }
+
+        function renderCart() {
+            ['cart-items-container', 'cashier-cart-items-container'].forEach(containerId => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+
+                container.innerHTML = '';
+                if (cart.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-12 text-coffee-400">
+                            <i class="fa-solid fa-basket-shopping text-4xl mb-2 opacity-40"></i>
+                            <p class="text-sm font-medium">Keranjang masih kosong</p>
+                        </div>
+                    `;
+                } else {
+                    cart.forEach(item => {
+                        const div = document.createElement('div');
+                        div.className = 'bg-white p-3 rounded-xl border border-coffee-200 flex items-center justify-between shadow-xs';
+                        div.innerHTML = `
+                            <div class="flex-1 pr-2">
+                                <h5 class="font-extrabold text-xs text-coffee-900">${item.name}</h5>
+                                <p class="text-[11px] text-amber-800 font-bold">Rp ${Number(item.price).toLocaleString('id-ID')}</p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="updateCartQty('${item.menuId}', -1)" class="w-6 h-6 rounded-lg bg-coffee-100 text-coffee-800 font-bold text-xs flex items-center justify-center hover:bg-coffee-200">-</button>
+                                <span class="font-extrabold text-xs w-5 text-center">${item.qty}</span>
+                                <button onclick="updateCartQty('${item.menuId}', 1)" class="w-6 h-6 rounded-lg bg-coffee-100 text-coffee-800 font-bold text-xs flex items-center justify-center hover:bg-coffee-200">+</button>
+                            </div>
+                        `;
+                        container.appendChild(div);
+                    });
+                }
+            });
+
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const totalStr = `Rp ${Number(subtotal).toLocaleString('id-ID')}`;
+            
+            const t1 = document.getElementById('cart-total');
+            const t2 = document.getElementById('cashier-cart-total');
+            if (t1) t1.innerText = totalStr;
+            if (t2) t2.innerText = totalStr;
+        }
+
+        function processCheckout() {
+            if (cart.length === 0) {
+                showMsg('Keranjang Kosong', 'Tambahkan menu terlebih dahulu sebelum melakukan pembayaran.', true);
+                return;
+            }
+
+            const nameInput1 = document.getElementById('order-customer-name').value.trim();
+            const nameInput2 = document.getElementById('cashier-order-customer-name').value.trim();
+            const customerName = nameInput1 || nameInput2 || 'Pelanggan Umum';
+
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const now = new Date();
+            const trx = {
+                id: 'TRX-' + Date.now().toString().slice(-6),
+                date: now.toISOString().split('T')[0],
+                time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+                customer: customerName,
+                cashier: currentUser ? currentUser.username : 'Kasir',
+                items: [...cart],
+                subtotal: subtotal,
+                tax: 0,
+                total: subtotal
+            };
+
+            if (isGasEnvironment) {
+                google.script.run
+                    .withSuccessHandler(function(updatedData) {
+                        if (updatedData) appData = updatedData;
+                        finalizeCheckoutSuccess(trx);
+                    })
+                    .processTransaction(trx);
+            } else {
+                // Local mock transaction update & stock subtraction
+                appData.transactions.push(trx);
+                trx.items.forEach(cartItem => {
+                    const m = appData.menu.find(menu => menu.id === cartItem.menuId);
+                    if (m) {
+                        m.stock = Math.max(0, m.stock - cartItem.qty);
+                    }
+                });
+                finalizeCheckoutSuccess(trx);
+            }
+        }
+
+        function finalizeCheckoutSuccess(trx) {
+            cart = [];
+            const n1 = document.getElementById('order-customer-name');
+            const n2 = document.getElementById('cashier-order-customer-name');
+            if (n1) n1.value = '';
+            if (n2) n2.value = '';
+            renderCart();
+            if (currentUser && currentUser.role === 'admin') {
+                renderAdminMenu();
+            }
+            showMsg('Pembayaran Berhasil!', `Transaksi ${trx.id} untuk ${trx.customer} senilai Rp ${Number(trx.total).toLocaleString('id-ID')} berhasil disimpan.`);
+        }
+
+        // Admin Reports & Transactions Management
+        function renderAdminReports() {
+            const filterDate = document.getElementById('report-filter-date').value || new Date().toISOString().split('T')[0];
+            const tbody = document.getElementById('admin-reports-tbody');
+            tbody.innerHTML = '';
+
+            const filteredTrx = appData.transactions.filter(t => t.date === filterDate);
+            let totalRev = 0;
+
+            if (filteredTrx.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-coffee-400">Belum ada transaksi pada tanggal ${filterDate}.</td></tr>`;
+                document.getElementById('report-total-revenue').innerText = 'Total: Rp 0';
+                return;
+            }
+
+            filteredTrx.forEach(trx => {
+                totalRev += Number(trx.total || 0);
+                const itemsSummary = (trx.items || []).map(i => `${i.name} (x${i.qty})`).join(', ');
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-coffee-50/50 transition-colors';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-extrabold text-coffee-900">${trx.id}</td>
+                    <td class="py-3 px-4 text-xs text-coffee-600">${trx.time}</td>
+                    <td class="py-3 px-4 font-bold text-coffee-900">${trx.customer}</td>
+                    <td class="py-3 px-4 text-xs text-coffee-600">${trx.cashier}</td>
+                    <td class="py-3 px-4 text-xs text-coffee-700 max-w-xs truncate" title="${itemsSummary}">${itemsSummary}</td>
+                    <td class="py-3 px-4 text-right font-extrabold text-amber-800">Rp ${Number(trx.total).toLocaleString('id-ID')}</td>
+                    <td class="py-3 px-4 text-center">
+                        <button onclick="deleteSingleTransaction('${trx.id}')" class="px-3 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-xs font-bold transition-all">Hapus Struk</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('report-total-revenue').innerText = `Total: Rp ${Number(totalRev).toLocaleString('id-ID')}`;
+        }
+
+        function deleteSingleTransaction(trxId) {
+            if (confirm(`Hapus transaksi ${trxId}? Stok menu akan dikembalikan secara otomatis.`)) {
+                if (isGasEnvironment) {
+                    google.script.run
+                        .withSuccessHandler(function(updatedData) {
+                            if (updatedData) appData = updatedData;
+                            renderAdminReports();
+                            renderCashierSalesSummary();
+                            showMsg('Sukses', 'Transaksi berhasil dihapus dan stok dipulihkan.');
+                        })
+                        .deleteTransaction(trxId);
+                } else {
+                    const trx = appData.transactions.find(t => t.id === trxId);
+                    if (trx && trx.items) {
+                        trx.items.forEach(ci => {
+                            const m = appData.menu.find(menu => menu.id === ci.menuId);
+                            if (m) m.stock += Number(ci.qty);
+                        });
+                    }
+                    appData.transactions = appData.transactions.filter(t => t.id !== trxId);
+                    renderAdminReports();
+                    renderCashierSalesSummary();
+                    showMsg('Sukses', 'Transaksi berhasil dihapus.');
+                }
+            }
+        }
+
+        function confirmResetDailyReport() {
+            const filterDate = document.getElementById('report-filter-date').value || new Date().toISOString().split('T')[0];
+            if (confirm(`PERINGATAN: Apakah Anda yakin ingin mereset/menghapus seluruh rekap transaksi tanggal ${filterDate}? Stok menu yang terjual akan dikembalikan.`)) {
+                if (isGasEnvironment) {
+                    google.script.run
+                        .withSuccessHandler(function(updatedData) {
+                            if (updatedData) appData = updatedData;
+                            renderAdminReports();
+                            renderCashierSalesSummary();
+                            showMsg('Reset Berhasil', `Seluruh transaksi tanggal ${filterDate} telah dihapus.`);
+                        })
+                        .resetDailyTransactions(filterDate);
+                } else {
+                    const trxsToReset = appData.transactions.filter(t => t.date === filterDate);
+                    trxsToReset.forEach(trx => {
+                        if (trx.items) {
+                            trx.items.forEach(ci => {
+                                const m = appData.menu.find(menu => menu.id === ci.menuId);
+                                if (m) m.stock += Number(ci.qty);
+                            });
+                        }
+                    });
+                    appData.transactions = appData.transactions.filter(t => t.date !== filterDate);
+                    renderAdminReports();
+                    renderCashierSalesSummary();
+                    showMsg('Reset Berhasil', `Seluruh transaksi tanggal ${filterDate} telah dihapus.`);
+                }
+            }
+        }
+
+        // Cashier Sales Per Menu Summary
+        function renderCashierSalesSummary() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            const dateLabel = document.getElementById('cashier-sales-date-label');
+            if (dateLabel) dateLabel.innerText = `Tanggal: ${todayStr}`;
+            
+            const todayTrx = appData.transactions.filter(t => t.date === todayStr);
+            const soldMap = {};
+
+            appData.menu.forEach(m => {
+                soldMap[m.id] = { name: m.name, category: m.category, qty: 0, revenue: 0 };
+            });
+
+            todayTrx.forEach(trx => {
+                if (trx.items && Array.isArray(trx.items)) {
+                    trx.items.forEach(item => {
+                        if (soldMap[item.menuId]) {
+                            soldMap[item.menuId].qty += Number(item.qty);
+                            soldMap[item.menuId].revenue += (Number(item.price) * Number(item.qty));
+                        } else {
+                            soldMap[item.menuId] = { name: item.name, category: 'Lainnya', qty: Number(item.qty), revenue: Number(item.price) * Number(item.qty) };
+                        }
+                    });
+                }
+            });
+
+            const tbody = document.getElementById('cashier-sales-tbody');
+            if (tbody) {
+                tbody.innerHTML = '';
+                if (todayTrx.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-coffee-400">Belum ada penjualan hari ini.</td></tr>`;
+                } else {
+                    Object.values(soldMap).forEach(row => {
+                        if (row.qty > 0) {
+                            const tr = document.createElement('tr');
+                            tr.className = 'hover:bg-coffee-50/50 transition-colors';
+                            tr.innerHTML = `
+                                <td class="py-3 px-4 font-bold text-coffee-900">${row.name}</td>
+                                <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full bg-coffee-100 text-coffee-700 text-xs font-semibold">${row.category}</span></td>
+                                <td class="py-3 px-4 text-center font-extrabold text-amber-800">${row.qty} Porsi</td>
+                                <td class="py-3 px-4 text-right font-bold text-coffee-900">Rp ${Number(row.revenue).toLocaleString('id-ID')}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        }
+                    });
+                }
+            }
+
+            // Render Cashier History Table
+            const historyTbody = document.getElementById('cashier-history-tbody');
+            if (historyTbody) {
+                historyTbody.innerHTML = '';
+                if (todayTrx.length === 0) {
+                    historyTbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-coffee-400">Belum ada struk hari ini.</td></tr>`;
+                } else {
+                    todayTrx.forEach(trx => {
+                        const itemsSummary = (trx.items || []).map(i => `${i.name} (x${i.qty})`).join(', ');
+                        const tr = document.createElement('tr');
+                        tr.className = 'hover:bg-coffee-50/50 transition-colors';
+                        tr.innerHTML = `
+                            <td class="py-3 px-4 font-extrabold text-coffee-900">${trx.id}</td>
+                            <td class="py-3 px-4 text-xs text-coffee-600">${trx.time}</td>
+                            <td class="py-3 px-4 font-bold text-coffee-900">${trx.customer}</td>
+                            <td class="py-3 px-4 text-xs text-coffee-700 max-w-xs truncate" title="${itemsSummary}">${itemsSummary}</td>
+                            <td class="py-3 px-4 text-right font-extrabold text-amber-800">Rp ${Number(trx.total).toLocaleString('id-ID')}</td>
+                            <td class="py-3 px-4 text-center">
+                                <button onclick="deleteSingleTransaction('${trx.id}')" class="px-3 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-xs font-bold transition-all">Hapus Struk</button>
+                            </td>
+                        `;
+                        historyTbody.appendChild(tr);
+                    });
+                }
+            }
+        }
+    </script>
+</body>
+</html>
